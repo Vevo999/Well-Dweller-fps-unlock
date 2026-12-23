@@ -51,7 +51,7 @@ Restart the game after changing a setting.
 - Made for the 64-bit Windows version **1.0.2.0**. On an unsupported version the mod does nothing and says so in `wdfps.log`.
 - If your monitor has no VRR, or VRR is turned off, you may see tearing. In that case, set `VSync=1` and turn VSync on in the game.
 - The FPS limiter is new and has not been tested on a VRR monitor yet.
-- Known report: the player sometimes slides without moving their legs. This is being investigated, and it is not yet clear whether the mod causes it.
+- Fixed on December 23, 2026: the player could keep sliding without moving their legs after a dash. If you downloaded the mod before that, get the new `version.dll`. The fix passed our tests but is still being confirmed in normal play.
 - Particles are not smoothed and still move at 60.
 - With `Physics=120` or `240`, the player can stop about 8 pixels closer to a wall than in the original.
 - A full playthrough has not been tested yet. If something looks wrong, open an issue and say which room you were in.
@@ -103,7 +103,7 @@ Reinicie o jogo depois de mudar uma configuração.
 - Feito para a versão **1.0.2.0** do jogo, Windows 64 bits. Em uma versão não suportada, o mod não faz nada e avisa no `wdfps.log`.
 - Se o monitor não tem VRR, ou se o VRR está desligado, a imagem pode aparecer cortada (tearing). Nesse caso, use `VSync=1` e ligue o VSync no jogo.
 - O limitador de FPS é novo e ainda não foi testado em um monitor com VRR.
-- Problema relatado: às vezes o personagem desliza sem mexer as pernas. Isso está sendo investigado, e ainda não se sabe se a causa é o mod.
+- Corrigido em 23 de dezembro de 2026: o personagem podia continuar deslizando sem mexer as pernas depois de um dash. Se você baixou o mod antes disso, baixe o novo `version.dll`. A correção passou nos nossos testes, mas ainda está sendo confirmada em jogo normal.
 - As partículas não são suavizadas e continuam a 60.
 - Com `Physics=120` ou `240`, o personagem pode parar cerca de 8 pixels mais perto de uma parede do que no original.
 - O jogo ainda não foi testado do começo ao fim com o mod. Se algo parecer errado, abra uma issue e diga em qual sala você estava.

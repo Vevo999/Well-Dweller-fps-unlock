@@ -43,6 +43,8 @@ enum : u32 {
     SITE_STEP = 0x30cc0b1, SITE_DRAW = 0x30cc0f7, SITE_FLIP = 0x30cd826,
     // engine functions
     FN_STEP = 0x30cc1e0, FN_DRAW = 0x316d2c0, FN_FLIP = 0x30bc630, FN_BEGIN = 0x30bd510, FN_GET_SPEED = 0x30ae400,
+    // skeleton animations: where the event callback is given to a new skeleton, the callback, and what it reads
+    SITE_ANIM_EVENT = 0x30ed0eb, FN_ANIM_EVENT = 0x30edf50, G_SKELETON_INST = 0x42e81f8, G_SKELETON_SEEN = 0x42e8228,
     // engine globals
     G_TIMER = 0x42e7ff8, G_ROOM = 0x42e7f40, G_NEWROOM = 0x4059ce8, G_CAMERAS = 0x42e8128, G_GLOBAL = 0x42da630,
     G_FRAME_START = 0x42e3e38, G_SLEEP_TIMING = 0x42e3e33, G_TIMING_METHOD = 0x4052778, G_VSYNC = 0x40594e9,
@@ -60,7 +62,7 @@ static const u32 kCollisionSites[] = {0x2f4e9ee, 0x2f715b9, 0x2f78d9e, 0x2f7f76a
                                       0x2f91582, 0x2f9b7dd, 0x2fa110d, 0x2fa7e92, 0x2fb0c34, 0x2fb0ef5};
 
 // instance fields
-enum { I_VARS = 0x8, I_FLAGS = 0xb0, I_SPRITE = 0xbc, I_INDEX = 0xcc, I_XSCALE = 0xd8, I_YSCALE = 0xdc,
+enum { I_VARS = 0x8, I_FLAGS = 0xb0, I_SKELETON = 0x98, I_SPRITE = 0xbc, I_INDEX = 0xcc, I_XSCALE = 0xd8, I_YSCALE = 0xdc,
        I_ANGLE = 0xe0, I_X = 0xec, I_Y = 0xf0, I_NEXT = 0x198 };
 enum { R_LAYERS = 0x108, R_INSTANCES = 0x88 };
 enum { L_X = 0x8, L_Y = 0xc, L_NEXT = 0xb0 };
@@ -265,7 +267,14 @@ static void applyInterp(float a) {
             // a sign change is the sprite turning around, not a scale animation
             if (s.f[3] * fld<float>(i, I_XSCALE) > 0) put(g_fw, i, I_XSCALE, s.f[3], a, 0.5f, true);
             if (s.f[4] * fld<float>(i, I_YSCALE) > 0) put(g_fw, i, I_YSCALE, s.f[4], a, 0.5f, true);
-            put(g_fw, i, I_INDEX, s.f[5], a, 2.f, true);
+            float cur = fld<float>(i, I_INDEX), b = a, d = cur - s.f[5];
+            if (float *shown = fld<float *>(i, I_SKELETON)) {
+                // A skeleton already posed ahead of this frame keeps that pose until the frames catch
+                // up: to move one back, the runtime plays the whole animation once.
+                float k = d ? (*shown - s.f[5]) / d : 0;
+                if (k > b && k <= 1.001f) b = k < 1 ? k : 1;
+            }
+            put(g_fw, i, I_INDEX, s.f[5], b, 2.f, true);
         }
         if (g_fw.size() != n0) g_flags.push_back({i, fld<u32>(i, I_FLAGS)});
         if (!jump) for (int k = 0; k < NPOSE; k++) {
@@ -328,6 +337,46 @@ static void restoreVars() {
     }
     memcpy(B + G_RNG, g_rng, sizeof g_rng);
     at<u32>(G_RNG_SEED) = g_rngSeed;
+}
+
+// ---------------------------------------------------------------- skeleton animation events
+// The runtime advances skeletons while drawing, and that is when it runs the game's animation events
+// (end of a slide, moment of an attack). They change the game's state, so they must not run on
+// interpolated values nor be rolled back with an additional frame: keep them and run them right after it.
+struct SpineEventData { const char *name; void *pad; const char *str; };
+struct SpineEvent { SpineEventData *data; int pad, i; float f; int pad2; const char *str; };
+struct SpineEntry { u8 pad[0x30]; int track; u8 pad2[0x100]; };
+typedef void (*FnAnimEvent)(void *state, int type, SpineEntry *entry, SpineEvent *ev);
+struct AnimEvent { void *inst; int track; SpineEvent ev; };
+static std::vector<AnimEvent> g_events;
+static bool g_deferEvents;
+static void hookAnimEvent(void *state, int type, SpineEntry *entry, SpineEvent *ev) {
+    void *inst = at<void *>(G_SKELETON_INST);
+    if (g_deferEvents && type == 5) {
+        if (ev && ev->data && inst && !at<u8>(G_SKELETON_SEEN)) g_events.push_back({inst, entry->track, *ev});
+        return;
+    }
+    ((FnAnimEvent)(B + FN_ANIM_EVENT))(state, type, entry, ev);
+}
+static void runEvents() {
+    g_deferEvents = false;
+    std::vector<AnimEvent> evs;
+    evs.swap(g_events);
+    for (auto &e : evs) {
+        void *room = at<void *>(G_ROOM);
+        bool live = false;
+        if (room) eachInst(room, [&](void *i) { live |= i == e.inst && !(fld<u32>(i, I_FLAGS) & 0x100003); });
+        if (!live) continue;
+        void *inst = at<void *>(G_SKELETON_INST);
+        u8 seen = at<u8>(G_SKELETON_SEEN);
+        SpineEntry entry = {};
+        entry.track = e.track;
+        at<void *>(G_SKELETON_INST) = e.inst;
+        at<u8>(G_SKELETON_SEEN) = 0;
+        ((FnAnimEvent)(B + FN_ANIM_EVENT))(0, 5, &entry, &e.ev);
+        at<void *>(G_SKELETON_INST) = inst;
+        at<u8>(G_SKELETON_SEEN) = seen;
+    }
 }
 
 // ---------------------------------------------------------------- frame pacing
@@ -554,8 +603,10 @@ static void hookDraw() {
     if (g_skip) return;
     g_slot = nextSlot();
     applyInterp(alphaAt(g_slot));
+    g_deferEvents = !g_fw.empty() || !g_pw.empty();
     ((FnV)(B + FN_DRAW))();
     restoreInterp();
+    runEvents();
     g_drew = true;
     double c = (now() - g_stepStart) * 1.15 + 0.0004;
     g_lead = c > g_lead ? c : g_lead + (c - g_lead) * 0.02;
@@ -583,12 +634,14 @@ static u8 hookFlip(u8 mode) {
             {
                 ShownPos shown;
                 applyInterp(alphaAt(slot));
+                g_deferEvents = true;
                 ((FnV)(B + FN_BEGIN))();
                 ((FnV)(B + FN_DRAW))();
                 restoreInterp();
             }
             restoreVars();
             at<long long>(G_DELTA_TIME) = dt;
+            runEvents();
             double c = now() - t0;
             cost += ((c < g_T ? c : g_T) - cost) * 0.1;
             present(slot);
@@ -624,15 +677,16 @@ static void *nearAlloc() {
         if (void *p = VirtualAlloc((void *)a, 4096, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE)) return p;
     return 0;
 }
-static void redirect(u32 site, void *fn, u8 *&stub) {
+// site is a call, or a lea of a function's address when at is the offset of its displacement
+static void redirect(u32 site, void *fn, u8 *&stub, int at = 1) {
     memcpy(stub, "\xff\x25\0\0\0\0", 6);
     memcpy(stub + 6, &fn, 8);
-    int rel = (int)(stub - (B + site + 5));
+    int rel = (int)(stub - (B + site + at + 4));
     DWORD o;
-    VirtualProtect(B + site, 5, PAGE_EXECUTE_READWRITE, &o);
-    memcpy(B + site + 1, &rel, 4);
-    VirtualProtect(B + site, 5, o, &o);
-    FlushInstructionCache(GetCurrentProcess(), B + site, 5);
+    VirtualProtect(B + site, at + 4, PAGE_EXECUTE_READWRITE, &o);
+    memcpy(B + site + at, &rel, 4);
+    VirtualProtect(B + site, at + 4, o, &o);
+    FlushInstructionCache(GetCurrentProcess(), B + site, at + 4);
     stub += 16;
 }
 
@@ -640,7 +694,8 @@ static void install() {
     B = (u8 *)GetModuleHandleW(0);
     auto *nt = (IMAGE_NT_HEADERS64 *)(B + ((IMAGE_DOS_HEADER *)B)->e_lfanew);
     if (nt->OptionalHeader.SizeOfImage < 0x4760000 || !callsTo(SITE_STEP, FN_STEP) || !callsTo(SITE_DRAW, FN_DRAW) ||
-        !callsTo(SITE_FLIP, FN_FLIP)) {
+        !callsTo(SITE_FLIP, FN_FLIP) || memcmp(B + SITE_ANIM_EVENT, "\x48\x8d\x0d", 3) ||
+        SITE_ANIM_EVENT + 7 + *(int *)(B + SITE_ANIM_EVENT + 3) != FN_ANIM_EVENT) {
         wlog("Unsupported WellDweller.exe version: nothing was changed.");
         return;
     }
@@ -650,6 +705,7 @@ static void install() {
     redirect(SITE_STEP, (void *)hookStep, stub);
     redirect(SITE_DRAW, (void *)hookDraw, stub);
     redirect(SITE_FLIP, (void *)hookFlip, stub);
+    redirect(SITE_ANIM_EVENT, (void *)hookAnimEvent, stub, 3);
     if (cfgSub > 1) for (u32 site : kCollisionSites) redirect(site, (void *)hookCollision, stub);
     char lim[32] = "auto";
     if (!cfgAuto) snprintf(lim, sizeof lim, "%g", cfgFps);
