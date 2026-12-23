@@ -4,6 +4,10 @@
 
 <h1 align="center">Well Dweller FPS Unlock</h1>
 
+<h3 align="center">
+  <a href="https://github.com/Vevo999/well-dweller-fps-unlock/raw/main/WellDweller-FPS-Unlock.zip">⬇ Download / Baixar (.zip)</a>
+</h3>
+
 <p align="center">
   <b><a href="#english">English</a></b> · <b><a href="#português">Português</a></b>
 </p>
@@ -26,8 +30,8 @@ An FPS unlock mod for [**Well Dweller**](https://store.steampowered.com/app/3699
 ### Install
 
 1. Close the game.
-2. Download [`version.dll`](version.dll) and [`wdfps.ini`](wdfps.ini).
-3. Put both files in the game folder, next to `WellDweller.exe`. On Steam: right-click the game > **Manage** > **Browse local files**.
+2. [**Download the mod (.zip)**](https://github.com/Vevo999/well-dweller-fps-unlock/raw/main/WellDweller-FPS-Unlock.zip) and extract it.
+3. Put `version.dll` and `wdfps.ini` in the game folder, next to `WellDweller.exe`. On Steam: right-click the game > **Manage** > **Browse local files**.
 4. Start the game.
 
 To check that it is working, look for a file named `wdfps.log` in the game folder. It should start with `Active`.
@@ -51,7 +55,7 @@ Restart the game after changing a setting.
 - Made for the 64-bit Windows version **1.0.2.0**. On an unsupported version the mod does nothing and says so in `wdfps.log`.
 - If your monitor has no VRR, or VRR is turned off, you may see tearing. In that case, set `VSync=1` and turn VSync on in the game.
 - The FPS limiter is new and has not been tested on a VRR monitor yet.
-- Fixed on December 23, 2026: the player could keep sliding without moving their legs after a dash. If you downloaded the mod before that, get the new `version.dll`. The fix passed our tests but is still being confirmed in normal play.
+- Fixed on December 23, 2026: the player could keep sliding without moving their legs after a dash. If you downloaded the mod before that, download it again. The fix passed our tests but is still being confirmed in normal play.
 - Particles are not smoothed and still move at 60.
 - With `Physics=120` or `240`, the player can stop about 8 pixels closer to a wall than in the original.
 - A full playthrough has not been tested yet. If something looks wrong, open an issue and say which room you were in.
@@ -78,8 +82,8 @@ Um mod que destrava o FPS de [**Well Dweller**](https://store.steampowered.com/a
 ### Como instalar
 
 1. Feche o jogo.
-2. Baixe [`version.dll`](version.dll) e [`wdfps.ini`](wdfps.ini).
-3. Coloque os dois arquivos na pasta do jogo, ao lado de `WellDweller.exe`. Na Steam: clique com o botão direito no jogo > **Gerenciar** > **Explorar arquivos locais**.
+2. [**Baixe o mod (.zip)**](https://github.com/Vevo999/well-dweller-fps-unlock/raw/main/WellDweller-FPS-Unlock.zip) e extraia.
+3. Coloque `version.dll` e `wdfps.ini` na pasta do jogo, ao lado de `WellDweller.exe`. Na Steam: clique com o botão direito no jogo > **Gerenciar** > **Explorar arquivos locais**.
 4. Abra o jogo.
 
 Para conferir se funcionou, procure o arquivo `wdfps.log` na pasta do jogo. Ele deve começar com `Active`.
@@ -103,7 +107,7 @@ Reinicie o jogo depois de mudar uma configuração.
 - Feito para a versão **1.0.2.0** do jogo, Windows 64 bits. Em uma versão não suportada, o mod não faz nada e avisa no `wdfps.log`.
 - Se o monitor não tem VRR, ou se o VRR está desligado, a imagem pode aparecer cortada (tearing). Nesse caso, use `VSync=1` e ligue o VSync no jogo.
 - O limitador de FPS é novo e ainda não foi testado em um monitor com VRR.
-- Corrigido em 23 de dezembro de 2026: o personagem podia continuar deslizando sem mexer as pernas depois de um dash. Se você baixou o mod antes disso, baixe o novo `version.dll`. A correção passou nos nossos testes, mas ainda está sendo confirmada em jogo normal.
+- Corrigido em 23 de dezembro de 2026: o personagem podia continuar deslizando sem mexer as pernas depois de um dash. Se você baixou o mod antes disso, baixe de novo. A correção passou nos nossos testes, mas ainda está sendo confirmada em jogo normal.
 - As partículas não são suavizadas e continuam a 60.
 - Com `Physics=120` ou `240`, o personagem pode parar cerca de 8 pixels mais perto de uma parede do que no original.
 - O jogo ainda não foi testado do começo ao fim com o mod. Se algo parecer errado, abra uma issue e diga em qual sala você estava.
